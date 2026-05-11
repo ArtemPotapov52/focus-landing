@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus — AI Task Manager for iPhone</title>
+  <meta name="description" content="Менеджер задач со встроенным ИИ, заметками и умным календарём для iPhone. Собрано на SwiftUI.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --fg: #080808;
+      --muted: #888888;
+      --subtle: #cccccc;
+      --surface: #f7f7f7;
+      --border: #ebebeb;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--fg);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(32px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes scaleReveal {
+      from { opacity: 0; transform: scale(0.94) translateY(20px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes slideFromLeft {
+      from { opacity: 0; transform: translateX(-48px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideFromRight {
+      from { opacity: 0; transform: translateX(48px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes charIn {
+      from { opacity: 0; transform: translateY(100%) rotateX(40deg); }
+      to   { opacity: 1; transform: translateY(0) rotateX(0deg); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-12px); }
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(48px);
+      transition: opacity 0.9s cubic-bezier(0.16,1,0.3,1),
+                  transform 0.9s cubic-bezier(0.16,1,0.3,1);
+    }
+    .reveal.from-left  { transform: translateX(-48px); }
+    .reveal.from-right { transform: translateX(48px); }
+    .reveal.scale      { transform: scale(0.93) translateY(20px); }
+
+    .reveal.on {
+      opacity: 1;
+      transform: none;
+    }
+
+    .d1 { transition-delay: 0.08s; }
+    .d2 { transition-delay: 0.16s; }
+    .d3 { transition-delay: 0.24s; }
+    .d4 { transition-delay: 0.32s; }
+    .d5 { transition-delay: 0.40s; }
+    .d6 { transition-delay: 0.56s; }
+
+    nav {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 48px;
+      background: rgba(255,255,255,0.82);
+      backdrop-filter: blur(24px) saturate(1.8);
+      -webkit-backdrop-filter: blur(24px) saturate(1.8);
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      animation: fadeUp 0.6s ease both;
+    }
+    .nav-logo {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-logo-img {
+      width: 30px; height: 30px;
+      border-radius: 7px;
+      object-fit: cover;
+      display: block;
+    }
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--fg);
+      color: var(--bg);
+      padding: 10px 22px;
+      border-radius: 100px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      letter-spacing: -0.2px;
+      transition: opacity 0.2s, transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .nav-btn:hover { opacity: 0.85; transform: scale(1.03); }
+
+    @media (max-width: 600px) {
+      nav { padding: 14px 20px; }
+      .nav-btn { padding: 8px 16px; font-size: 12px; }
+    }
+
+    .hero {
+      min-height: 100svh;
+      padding: 110px 48px 80px;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 48px;
+      align-items: center;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 100px 28px 60px;
+        text-align: center;
+      }
+      .hero-visual { order: -1; }
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 3.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 28px;
+      animation: fadeUp 0.6s ease 0.2s both;
+    }
+    .eyebrow-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--fg);
+      animation: pulse 2.5s ease infinite;
+    }
+
+    .hero-title {
+      font-size: clamp(80px, 13vw, 168px);
+      font-weight: 900;
+      letter-spacing: -8px;
+      line-height: 0.86;
+      margin-bottom: 36px;
+      overflow: hidden;
+    }
+    .char-wrap {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: bottom;
+    }
+    .char {
+      display: inline-block;
+      animation: charIn 0.9s cubic-bezier(0.16,1,0.3,1) both;
+      transform-origin: bottom center;
+    }
+
+    .hero-tagline {
+      font-size: clamp(17px, 2vw, 21px);
+      font-weight: 400;
+      color: var(--muted);
+      line-height: 1.65;
+      max-width: 440px;
+      margin-bottom: 40px;
+      animation: fadeUp 0.8s ease 0.7s both;
+    }
+    @media (max-width: 960px) {
+      .hero-tagline { max-width: 100%; margin-left: auto; margin-right: auto; }
+    }
+
+    .hero-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 44px;
+      animation: fadeUp 0.8s ease 0.85s both;
+    }
+    @media (max-width: 960px) {
+      .hero-chips { justify-content: center; }
+      .hero-actions { justify-content: center; }
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 100px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--fg);
+      letter-spacing: -0.1px;
+      background: white;
+    }
+    .chip-bullet {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--fg);
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      animation: fadeUp 0.8s ease 1s both;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--fg);
+      color: white;
+      padding: 16px 32px;
+      border-radius: 100px;
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      letter-spacing: -0.3px;
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s;
+    }
+    .btn-primary:hover { transform: scale(1.05); opacity: 0.9; }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 28px;
+      border-radius: 100px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--fg);
+      text-decoration: none;
+      border: 1.5px solid var(--border);
+      letter-spacing: -0.3px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .btn-secondary:hover { border-color: var(--fg); background: var(--surface); }
+
+    .hero-visual {
+      display: flex;
+      justify-content: center;
+    }
+    .iphone {
+      position: relative;
+      width: 256px;
+      background: #1c1c1e;
+      border-radius: 52px;
+      padding: 14px;
+      box-shadow:
+        0 0 0 2px #2c2c2e,
+        0 50px 140px rgba(0,0,0,0.22),
+        0 20px 50px rgba(0,0,0,0.10);
+      animation: scaleReveal 1.2s cubic-bezier(0.16,1,0.3,1) 0.3s both;
+    }
+    .iphone-screen {
+      border-radius: 40px;
+      overflow: hidden;
+      background: #f0f0f0;
+      aspect-ratio: 9/19.5;
+    }
+    .iphone-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    .iphone-island {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 110px;
+      height: 30px;
+      background: #1c1c1e;
+      border-radius: 20px;
+      z-index: 5;
+    }
+    .iphone-float {
+      animation: floatY 5s ease-in-out infinite;
+    }
+
+    .marquee-wrap {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      padding: 20px 0;
+      background: var(--bg);
+    }
+    .marquee-track {
+      display: flex;
+      gap: 0;
+      width: max-content;
+      animation: marqueeScroll 28s linear infinite;
+    }
+    @keyframes marqueeScroll {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+    .marquee-item {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 0 40px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .marquee-sep {
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: var(--subtle);
+    }
+
+    .section-statement {
+      padding: 140px 48px;
+    }
+    .statement-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .statement-text {
+      font-size: clamp(36px, 5.5vw, 78px);
+      font-weight: 800;
+      letter-spacing: -3px;
+      line-height: 1.08;
+    }
+    .text-muted { color: var(--subtle); }
+    .text-accent { color: var(--fg); }
+
+    @media (max-width: 700px) {
+      .section-statement { padding: 80px 24px; }
+      .statement-text { letter-spacing: -2px; }
+    }
+
+    .section-problems {
+      padding: 0 48px 140px;
+    }
+    .problems-header {
+      max-width: 1200px;
+      margin: 0 auto 64px;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 3.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .section-title {
+      font-size: clamp(36px, 5vw, 64px);
+      font-weight: 800;
+      letter-spacing: -3px;
+      line-height: 1.05;
+    }
+    .problems-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--border);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) {
+      .problems-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .problems-grid { grid-template-columns: 1fr; }
+      .section-problems { padding: 0 20px 80px; }
+    }
+    .problem-card {
+      padding: 44px 36px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.3s;
+    }
+    .problem-card:hover { background: var(--surface); }
+    .problem-num {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--subtle);
+      margin-bottom: 32px;
+    }
+    .problem-icon {
+      font-size: 28px;
+      margin-bottom: 20px;
+      display: block;
+      filter: grayscale(1);
+    }
+    .problem-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.8px;
+      line-height: 1.2;
+      margin-bottom: 14px;
+    }
+    .problem-desc {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    @media (max-width: 700px) {
+      .section-problems { padding: 0 24px 80px; }
+      .problems-header { margin-bottom: 40px; }
+    }
+
+    .section-ai {
+      background: var(--fg);
+      color: white;
+      padding: 120px 48px;
+    }
+    @media (max-width: 700px) {
+      .section-ai { padding: 80px 24px; }
+    }
+    .ai-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 100px;
+      align-items: center;
+    }
+    @media (max-width: 900px) {
+      .ai-inner { grid-template-columns: 1fr; gap: 56px; }
+    }
+    .ai-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 28px;
+    }
+    .ai-spark { font-size: 14px; }
+    .ai-title {
+      font-size: clamp(40px, 6vw, 76px);
+      font-weight: 900;
+      letter-spacing: -4px;
+      line-height: 0.95;
+      margin-bottom: 32px;
+    }
+    .ai-desc {
+      font-size: 17px;
+      color: rgba(255,255,255,0.55);
+      line-height: 1.75;
+      max-width: 400px;
+    }
+    .ai-features {
+      margin-top: 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ai-feat {
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      padding: 22px 24px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 18px;
+      margin-bottom: 8px;
+      transition: background 0.3s;
+    }
+    .ai-feat:hover { background: rgba(255,255,255,0.07); }
+    .ai-feat-icon {
+      width: 38px; height: 38px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+    .ai-feat-name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      margin-bottom: 4px;
+    }
+    .ai-feat-desc {
+      font-size: 13px;
+      color: rgba(255,255,255,0.45);
+      line-height: 1.6;
+    }
+
+    .ai-card-mock {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 32px;
+      padding: 36px;
+      backdrop-filter: blur(40px);
+    }
+    .ai-card-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 100px;
+      background: rgba(255,255,255,0.1);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 22px;
+    }
+    .ai-card-title-mock {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin-bottom: 16px;
+    }
+    .ai-card-text {
+      font-size: 15px;
+      color: rgba(255,255,255,0.55);
+      line-height: 1.7;
+      margin-bottom: 28px;
+    }
+    .ai-card-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: white;
+      color: black;
+      padding: 12px 22px;
+      border-radius: 100px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      cursor: pointer;
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .ai-card-action:hover { transform: scale(1.04); }
+    .ai-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .ai-stat {
+      padding: 20px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .ai-stat-num {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -2px;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .ai-stat-label {
+      font-size: 12px;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 0.5px;
+    }
+
+    .section-calendar {
+      padding: 140px 48px;
+      background: var(--bg);
+    }
+    @media (max-width: 700px) {
+      .section-calendar { padding: 80px 24px; }
+    }
+    .calendar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 100px;
+      align-items: center;
+    }
+    @media (max-width: 900px) {
+      .calendar-inner { grid-template-columns: 1fr; gap: 56px; }
+    }
+    .calendar-sub {
+      font-size: 17px;
+      color: var(--muted);
+      line-height: 1.75;
+      max-width: 420px;
+      margin-bottom: 48px;
+    }
+    .calendar-features {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cal-feat {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      transition: border-color 0.3s, transform 0.3s cubic-bezier(0.16,1,0.3,1);
+    }
+    .cal-feat:hover { border-color: var(--fg); transform: translateX(4px); }
+    .cal-feat-icon {
+      width: 36px; height: 36px;
+      background: var(--fg);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      flex-shrink: 0;
+      color: white;
+    }
+    .cal-feat-name {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      margin-bottom: 3px;
+    }
+    .cal-feat-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .cal-mock {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 12px 60px rgba(0,0,0,0.07);
+    }
+    .cal-mock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .cal-mock-month {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .cal-mock-nav {
+      display: flex;
+      gap: 6px;
+    }
+    .cal-mock-nav span {
+      width: 28px; height: 28px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .cal-days-header {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      margin-bottom: 8px;
+    }
+    .cal-day-name {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding: 4px 0;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+    }
+    .cal-cell {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--fg);
+      position: relative;
+      transition: background 0.2s;
+    }
+    .cal-cell:hover { background: var(--surface); }
+    .cal-cell.muted { color: var(--subtle); }
+    .cal-cell.today {
+      background: var(--fg);
+      color: white;
+      font-weight: 800;
+    }
+    .cal-cell.has-event::after {
+      content: '';
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .cal-cell.today.has-event::after { background: white; opacity: 0.6; }
+    .cal-cell.highlighted {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .cal-events {
+      margin-top: 16px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cal-event {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .cal-event-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--fg);
+      flex-shrink: 0;
+    }
+    .cal-event-dot.light { background: var(--subtle); }
+    .cal-event-title {
+      font-weight: 600;
+      letter-spacing: -0.1px;
+      flex: 1;
+    }
+    .cal-event-time {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .section-tasks {
+      padding: 140px 48px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    @media (max-width: 700px) {
+      .section-tasks { padding: 80px 24px; }
+    }
+    .tasks-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+    @media (max-width: 900px) {
+      .tasks-inner { grid-template-columns: 1fr; gap: 48px; }
+    }
+    .tasks-title {
+      font-size: clamp(32px, 4vw, 56px);
+      font-weight: 800;
+      letter-spacing: -2.5px;
+      line-height: 1.1;
+      margin-bottom: 20px;
+    }
+    .tasks-desc {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+    .task-list-wrap {
+      background: white;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    .task-list-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .task-list-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+    .task-list-count {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      opacity: 0;
+      transform: translateX(24px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .task-item:last-child { border-bottom: none; }
+    .task-item.in { opacity: 1; transform: translateX(0); }
+    .task-circle {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid var(--subtle);
+      flex-shrink: 0;
+      transition: all 0.4s;
+      position: relative;
+    }
+    .task-item.done .task-circle {
+      border-color: var(--fg);
+      background: var(--fg);
+    }
+    .task-item.done .task-circle::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 20 20' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M5 10.5l3.5 3.5 6.5-7' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+    }
+    .task-text {
+      font-size: 14px;
+      font-weight: 500;
+      flex: 1;
+      letter-spacing: -0.1px;
+    }
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .task-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      padding: 3px 9px;
+      border-radius: 100px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .section-tech {
+      padding: 140px 48px;
+      text-align: center;
+    }
+    @media (max-width: 700px) {
+      .section-tech { padding: 80px 24px; }
+    }
+    .tech-inner { max-width: 900px; margin: 0 auto; }
+    .tech-title {
+      font-size: clamp(36px, 5vw, 68px);
+      font-weight: 800;
+      letter-spacing: -3px;
+      line-height: 1.05;
+      margin-bottom: 60px;
+    }
+    .tech-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 64px;
+    }
+    .tech-chip {
+      padding: 13px 26px;
+      border: 1.5px solid var(--fg);
+      border-radius: 100px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      cursor: default;
+      transition: background 0.25s, color 0.25s, transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .tech-chip:hover {
+      background: var(--fg);
+      color: white;
+      transform: scale(1.04);
+    }
+    .tech-note {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.75;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .section-cta {
+      padding: 160px 48px;
+      background: var(--fg);
+      color: white;
+      text-align: center;
+      overflow: hidden;
+      position: relative;
+    }
+    @media (max-width: 700px) {
+      .section-cta { padding: 100px 24px; }
+    }
+    .cta-bg-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(120px, 22vw, 320px);
+      font-weight: 900;
+      letter-spacing: -16px;
+      color: rgba(255,255,255,0.03);
+      user-select: none;
+      pointer-events: none;
+      white-space: nowrap;
+      line-height: 1;
+    }
+    .cta-inner { position: relative; z-index: 1; }
+    .cta-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 3.5px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 28px;
+    }
+    .cta-title {
+      font-size: clamp(52px, 9vw, 128px);
+      font-weight: 900;
+      letter-spacing: -6px;
+      line-height: 0.9;
+      margin-bottom: 32px;
+    }
+    .cta-sub {
+      font-size: 18px;
+      color: rgba(255,255,255,0.45);
+      margin-bottom: 52px;
+    }
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: white;
+      color: black;
+      padding: 18px 40px;
+      border-radius: 100px;
+      font-size: 16px;
+      font-weight: 800;
+      text-decoration: none;
+      letter-spacing: -0.4px;
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s;
+    }
+    .cta-btn:hover { transform: scale(1.05); opacity: 0.95; }
+
+    footer {
+      padding: 32px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+    @media (max-width: 600px) {
+      footer { flex-direction: column; gap: 10px; text-align: center; padding: 28px 20px; }
+    }
+    .footer-logo {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .footer-dev {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: -0.1px;
+    }
+    .footer-dev strong { color: var(--fg); font-weight: 700; }
+    .footer-meta {
+      font-size: 12px;
+      color: var(--subtle);
+      letter-spacing: 0.3px;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <img src="assets/focus-icon.png" alt="Focus" class="nav-logo-img">
+    Focus
+  </div>
+  <a href="#" class="nav-btn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+    App Store
+  </a>
+</nav>
+
+<section>
+  <div class="hero">
+    <div class="hero-content">
+      <div class="hero-eyebrow">
+        <span class="eyebrow-dot"></span>
+        iPhone App · 2026
+      </div>
+
+      <h1 class="hero-title">
+        <span class="char-wrap" style="animation-delay:0.3s"><span class="char" style="animation-delay:0.28s">F</span></span>
+        <span class="char-wrap" style="animation-delay:0.34s"><span class="char" style="animation-delay:0.34s">o</span></span>
+        <span class="char-wrap"><span class="char" style="animation-delay:0.40s">c</span></span>
+        <span class="char-wrap"><span class="char" style="animation-delay:0.46s">u</span></span>
+        <span class="char-wrap"><span class="char" style="animation-delay:0.52s;font-size:0.87em">s</span></span>
+      </h1>
+
+      <p class="hero-tagline">
+        Менеджер задач со встроенным ИИ, умными заметками и удобным календарём. Один инструмент — полный контроль над продуктивностью.
+      </p>
+
+      <div class="hero-chips">
+        <span class="chip"><span class="chip-bullet"></span>Задачи</span>
+        <span class="chip"><span class="chip-bullet"></span>Заметки</span>
+        <span class="chip"><span class="chip-bullet"></span>Календарь</span>
+        <span class="chip"><span class="chip-bullet"></span>ИИ-ассистент</span>
+        <span class="chip"><span class="chip-bullet"></span>Виджеты</span>
+      </div>
+
+      <div class="hero-actions">
+        <a href="#" class="btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+          Скачать бесплатно
+        </a>
+        <a href="#features" class="btn-secondary">
+          Узнать больше
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 9l5 4 5-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="iphone iphone-float">
+        <div class="iphone-island"></div>
+        <div class="iphone-screen">
+          <img src="assets/app-screenshot.jpg" alt="Focus — скриншот приложения" />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="marquee-wrap">
+  <div class="marquee-track">
+    <span class="marquee-item">Задачи <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Заметки <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Календарь <span class="marquee-sep"></span></span>
+    <span class="marquee-item">ИИ-ассистент <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Виджеты <span class="marquee-sep"></span></span>
+    <span class="marquee-item">SwiftUI <span class="marquee-sep"></span></span>
+    <span class="marquee-item">iOS 17+ <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Минимализм <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Продуктивность <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Фокус <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Задачи <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Заметки <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Календарь <span class="marquee-sep"></span></span>
+    <span class="marquee-item">ИИ-ассистент <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Виджеты <span class="marquee-sep"></span></span>
+    <span class="marquee-item">SwiftUI <span class="marquee-sep"></span></span>
+    <span class="marquee-item">iOS 17+ <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Минимализм <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Продуктивность <span class="marquee-sep"></span></span>
+    <span class="marquee-item">Фокус <span class="marquee-sep"></span></span>
+  </div>
+</div>
+
+<section class="section-statement" id="features">
+  <div class="statement-inner">
+    <p class="statement-text reveal">
+      <span class="text-muted">Задачи. Заметки.</span><br>
+      <span class="text-muted">Календарь. ИИ.</span><br>
+      <span class="text-accent">Всё — в одном.</span>
+    </p>
+  </div>
+</section>
+
+<section class="section-problems">
+  <div class="problems-header">
+    <div class="section-label reveal">Что решает Focus</div>
+    <h2 class="section-title reveal d1">Реальные<br>проблемы.</h2>
+  </div>
+  <div class="problems-grid">
+    <div class="problem-card reveal d1">
+      <div class="problem-num">01</div>
+      <span class="problem-icon">🧠</span>
+      <h3 class="problem-title">Хаос<br>в голове</h3>
+      <p class="problem-desc">Задачи в одном месте, идеи в другом, встречи в третьем. Focus собирает всё воедино.</p>
+    </div>
+    <div class="problem-card reveal d2">
+      <div class="problem-num">02</div>
+      <span class="problem-icon">📵</span>
+      <h3 class="problem-title">Потеря<br>концентрации</h3>
+      <p class="problem-desc">Переключение между приложениями разрушает фокус. В Focus всё нужное — в одном экране.</p>
+    </div>
+    <div class="problem-card reveal d3">
+      <div class="problem-num">03</div>
+      <span class="problem-icon">📊</span>
+      <h3 class="problem-title">Нет анализа<br>продуктивности</h3>
+      <p class="problem-desc">ИИ делает еженедельные обзоры и помогает понять, на что уходит твоё время.</p>
+    </div>
+    <div class="problem-card reveal d4">
+      <div class="problem-num">04</div>
+      <span class="problem-icon">✦</span>
+      <h3 class="problem-title">Сложные<br>инструменты</h3>
+      <p class="problem-desc">Мощный функционал без перегруза. Элегантный дизайн, который не мешает — а помогает.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section-ai">
+  <div class="ai-inner">
+    <div>
+      <div class="ai-label reveal">
+        <span class="ai-spark">✦</span> AI Intelligence
+      </div>
+      <h2 class="ai-title reveal d1">
+        ИИ — это<br>не функция.<br>Это основа.
+      </h2>
+      <p class="ai-desc reveal d2">
+        Focus использует встроенный ИИ-ассистент для анализа задач, создания умных резюме заметок и планирования недели. Не просто чат-бот — настоящий помощник.
+      </p>
+      <div class="ai-features reveal d3">
+        <div class="ai-feat">
+          <div class="ai-feat-icon">📋</div>
+          <div>
+            <div class="ai-feat-name">Умные резюме</div>
+            <div class="ai-feat-desc">Автоматически обобщает заметки и задачи за неделю в чёткий обзор</div>
+          </div>
+        </div>
+        <div class="ai-feat">
+          <div class="ai-feat-icon">🎯</div>
+          <div>
+            <div class="ai-feat-name">Анализ паттернов</div>
+            <div class="ai-feat-desc">Видит, как ты работаешь, и предлагает с чего начать</div>
+          </div>
+        </div>
+        <div class="ai-feat">
+          <div class="ai-feat-icon">✦</div>
+          <div>
+            <div class="ai-feat-name">Встроен по всему приложению</div>
+            <div class="ai-feat-desc">ИИ доступен в задачах, заметках и событиях — везде, где ты работаешь</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="reveal from-right d2">
+      <div class="ai-card-mock">
+        <div class="ai-card-badge">
+          <span>✦</span> AI Intelligence
+        </div>
+        <div class="ai-card-title-mock">Weekly Review</div>
+        <div class="ai-card-text">
+          Ты зафиксировал 4 идеи по теме «Minimalist UI» и 2 черновика встреч. Твой фокус на этой неделе — структурное выравнивание.
+        </div>
+        <div class="ai-card-action">
+          Развернуть резюме →
+        </div>
+        <div class="ai-stats">
+          <div class="ai-stat">
+            <div class="ai-stat-num">4</div>
+            <div class="ai-stat-label">Идеи захвачены</div>
+          </div>
+          <div class="ai-stat">
+            <div class="ai-stat-num">2/8</div>
+            <div class="ai-stat-label">Задач на сегодня</div>
+          </div>
+          <div class="ai-stat">
+            <div class="ai-stat-num">3</div>
+            <div class="ai-stat-label">Категории заметок</div>
+          </div>
+          <div class="ai-stat">
+            <div class="ai-stat-num">↑87%</div>
+            <div class="ai-stat-label">Фокус на неделе</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-calendar">
+  <div class="calendar-inner">
+    <div>
+      <div class="section-label reveal">Встроенный календарь</div>
+      <h2 class="section-title reveal d1">Твоё расписание.<br>Всегда под рукой.</h2>
+      <p class="calendar-sub reveal d2">
+        Focus интегрируется с системным календарём iPhone — события, дедлайны и встречи живут рядом с твоими задачами. Ничего не потеряется.
+      </p>
+      <div class="calendar-features reveal d3">
+        <div class="cal-feat">
+          <div class="cal-feat-icon">📅</div>
+          <div>
+            <div class="cal-feat-name">Синхронизация с Calendar</div>
+            <div class="cal-feat-desc">Все события из системного календаря отображаются прямо в Focus через EventKit</div>
+          </div>
+        </div>
+        <div class="cal-feat">
+          <div class="cal-feat-icon">🔗</div>
+          <div>
+            <div class="cal-feat-name">Задачи + события вместе</div>
+            <div class="cal-feat-desc">Планируй день в одном экране — задачи и события рядом, без переключения</div>
+          </div>
+        </div>
+        <div class="cal-feat">
+          <div class="cal-feat-icon">✦</div>
+          <div>
+            <div class="cal-feat-name">ИИ с учётом расписания</div>
+            <div class="cal-feat-desc">Ассистент видит твой календарь и предлагает время для задач с умом</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="reveal from-right d2">
+      <div class="cal-mock">
+        <div class="cal-mock-header">
+          <div class="cal-mock-month">Май 2026</div>
+          <div class="cal-mock-nav">
+            <span>‹</span>
+            <span>›</span>
+          </div>
+        </div>
+        <div class="cal-days-header">
+          <div class="cal-day-name">Пн</div>
+          <div class="cal-day-name">Вт</div>
+          <div class="cal-day-name">Ср</div>
+          <div class="cal-day-name">Чт</div>
+          <div class="cal-day-name">Пт</div>
+          <div class="cal-day-name">Сб</div>
+          <div class="cal-day-name">Вс</div>
+        </div>
+        <div class="cal-grid">
+          <div class="cal-cell muted">28</div>
+          <div class="cal-cell muted">29</div>
+          <div class="cal-cell muted">30</div>
+          <div class="cal-cell has-event">1</div>
+          <div class="cal-cell">2</div>
+          <div class="cal-cell">3</div>
+          <div class="cal-cell">4</div>
+          <div class="cal-cell">5</div>
+          <div class="cal-cell has-event">6</div>
+          <div class="cal-cell">7</div>
+          <div class="cal-cell has-event highlighted">8</div>
+          <div class="cal-cell">9</div>
+          <div class="cal-cell">10</div>
+          <div class="cal-cell">11</div>
+          <div class="cal-cell today has-event">12</div>
+          <div class="cal-cell">13</div>
+          <div class="cal-cell has-event">14</div>
+          <div class="cal-cell">15</div>
+          <div class="cal-cell highlighted">16</div>
+          <div class="cal-cell">17</div>
+          <div class="cal-cell">18</div>
+          <div class="cal-cell">19</div>
+          <div class="cal-cell">20</div>
+          <div class="cal-cell has-event">21</div>
+          <div class="cal-cell">22</div>
+          <div class="cal-cell">23</div>
+          <div class="cal-cell">24</div>
+          <div class="cal-cell">25</div>
+          <div class="cal-cell">26</div>
+          <div class="cal-cell">27</div>
+          <div class="cal-cell">28</div>
+          <div class="cal-cell muted">1</div>
+          <div class="cal-cell muted">2</div>
+          <div class="cal-cell muted">3</div>
+          <div class="cal-cell muted">4</div>
+          <div class="cal-cell muted">5</div>
+          <div class="cal-cell muted">6</div>
+          <div class="cal-cell muted">7</div>
+          <div class="cal-cell muted">8</div>
+        </div>
+        <div class="cal-events">
+          <div class="cal-event">
+            <div class="cal-event-dot"></div>
+            <div class="cal-event-title">Запуск обновления</div>
+            <div class="cal-event-time">10:00</div>
+          </div>
+          <div class="cal-event">
+            <div class="cal-event-dot"></div>
+            <div class="cal-event-title">Weekly Review · ИИ</div>
+            <div class="cal-event-time">18:30</div>
+          </div>
+          <div class="cal-event">
+            <div class="cal-event-dot light"></div>
+            <div class="cal-event-title">Дедлайн: маркетинг</div>
+            <div class="cal-event-time">23:59</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-tasks">
+  <div class="tasks-inner">
+    <div>
+      <div class="section-label reveal">Твой день. Под контролем.</div>
+      <h2 class="tasks-title reveal d1">Делай.<br>Не думай<br>о том,<br>что делать.</h2>
+      <p class="tasks-desc reveal d2">
+        Умные списки задач с тегами и контекстом. Focus знает, что важно сегодня — и показывает это первым.
+      </p>
+    </div>
+    <div>
+      <div class="task-list-wrap" id="taskList">
+        <div class="task-list-header">
+          <div class="task-list-title">Мои задачи</div>
+          <div class="task-list-count">5 задач · 2 выполнено</div>
+        </div>
+        <div class="task-item" data-done="true">
+          <div class="task-circle"></div>
+          <div class="task-text">Запустить приложение в App Store</div>
+          <div class="task-tag">Done</div>
+        </div>
+        <div class="task-item" data-done="true">
+          <div class="task-circle"></div>
+          <div class="task-text">Разработка AI агента в Focus</div>
+          <div class="task-tag">AI</div>
+        </div>
+        <div class="task-item">
+          <div class="task-circle"></div>
+          <div class="task-text">Переработать дизайн виджетов</div>
+          <div class="task-tag">UI</div>
+        </div>
+        <div class="task-item">
+          <div class="task-circle"></div>
+          <div class="task-text">Сделать лендинг для аппки</div>
+          <div class="task-tag">Marketing</div>
+        </div>
+        <div class="task-item">
+          <div class="task-circle"></div>
+          <div class="task-text">Записать видеообзор на приложение</div>
+          <div class="task-tag">Content</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-tech">
+  <div class="tech-inner">
+    <div class="section-label reveal">Стек технологий</div>
+    <h2 class="tech-title reveal d1">Собрано<br>с любовью.</h2>
+    <div class="tech-chips reveal d2">
+      <span class="tech-chip">SwiftUI</span>
+      <span class="tech-chip">Core Data</span>
+      <span class="tech-chip">CloudKit</span>
+      <span class="tech-chip">EventKit</span>
+      <span class="tech-chip">WidgetKit</span>
+      <span class="tech-chip">Foundation Models</span>
+      <span class="tech-chip">Swift 6</span>
+      <span class="tech-chip">iOS 17+</span>
+    </div>
+    <p class="tech-note reveal d3">
+      Нативная iOS-разработка с использованием новейших Apple-технологий. Быстро, надёжно, красиво.
+    </p>
+  </div>
+</section>
+
+<section class="section-cta">
+  <div class="cta-bg-text" aria-hidden="true">FOCUS</div>
+  <div class="cta-inner">
+    <div class="cta-eyebrow reveal">Доступно в App Store · Бесплатно</div>
+    <h2 class="cta-title reveal d1">
+      Начни<br>фокусироваться.
+    </h2>
+    <p class="cta-sub reveal d2">iPhone · iOS 17+</p>
+    <a href="#" class="cta-btn reveal d3">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+      Скачать для iPhone
+    </a>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo"><img src="assets/focus-icon.png" alt="Focus" style="width:22px;height:22px;border-radius:5px;vertical-align:middle;margin-right:7px;object-fit:cover">Focus</div>
+  <div class="footer-dev">Developed by <strong>Artem Potapov</strong></div>
+  <div class="footer-meta">iOS · SwiftUI · 2026</div>
+</footer>
+
+<script>
+  const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('on');
+        revealObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -64px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+  const taskObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const items = e.target.querySelectorAll('.task-item');
+      items.forEach((item, i) => {
+        setTimeout(() => {
+          item.classList.add('in');
+          if (item.dataset.done === 'true') {
+            setTimeout(() => item.classList.add('done'), 500);
+          }
+        }, 180 + i * 140);
+      });
+      taskObs.unobserve(e.target);
+    });
+  }, { threshold: 0.25 });
+
+  const tl = document.getElementById('taskList');
+  if (tl) taskObs.observe(tl);
+</script>
+</body>
+</html>
