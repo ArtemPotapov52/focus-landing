@@ -48,10 +48,6 @@
       from { opacity: 0; transform: translateX(48px); }
       to   { opacity: 1; transform: translateX(0); }
     }
-    @keyframes charIn {
-      from { opacity: 0; transform: translateY(100%) rotateX(40deg); }
-      to   { opacity: 1; transform: translateY(0) rotateX(0deg); }
-    }
     @keyframes pulse {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.4; }
@@ -173,20 +169,10 @@
     .hero-title {
       font-size: clamp(80px, 13vw, 168px);
       font-weight: 900;
-      letter-spacing: -8px;
-      line-height: 0.86;
+      letter-spacing: -4px;
+      line-height: 1;
       margin-bottom: 36px;
-      overflow: hidden;
-    }
-    .char-wrap {
-      display: inline-block;
-      overflow: hidden;
-      vertical-align: bottom;
-    }
-    .char {
-      display: inline-block;
-      animation: charIn 0.9s cubic-bezier(0.16,1,0.3,1) both;
-      transform-origin: bottom center;
+      animation: fadeUp 0.8s cubic-bezier(0.16,1,0.3,1) 0.35s both;
     }
 
     .hero-tagline {
@@ -1037,13 +1023,7 @@
         iPhone App · 2026
       </div>
 
-      <h1 class="hero-title">
-        <span class="char-wrap" style="animation-delay:0.3s"><span class="char" style="animation-delay:0.28s">F</span></span>
-        <span class="char-wrap" style="animation-delay:0.34s"><span class="char" style="animation-delay:0.34s">o</span></span>
-        <span class="char-wrap"><span class="char" style="animation-delay:0.40s">c</span></span>
-        <span class="char-wrap"><span class="char" style="animation-delay:0.46s">u</span></span>
-        <span class="char-wrap"><span class="char" style="animation-delay:0.52s;font-size:0.87em">s</span></span>
-      </h1>
+      <h1 class="hero-title">Focus</h1>
 
       <p class="hero-tagline">
         Менеджер задач со встроенным ИИ, умными заметками и удобным календарём. Один инструмент — полный контроль над продуктивностью.
